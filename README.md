@@ -1,53 +1,42 @@
-# The World — Sunday 29 November 2026
+# The Day's News — Sunday 29 November 2026
 
-[![make.fun · news-image-20261129](https://make.fun/badge/news-image-20261129.svg)](https://make.fun/bounty/news-image-20261129?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
-[![rank](https://make.fun/badge/news-image-20261129/Thabiiey411beta/news-image-20261129/rank.svg)](https://make.fun/bounty/news-image-20261129/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
-[![reward](https://make.fun/badge/news-image-20261129/Thabiiey411beta/news-image-20261129/reward.svg)](https://make.fun/bounty/news-image-20261129?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
+[![News-image 20261129](https://make.fun/badge/news-image-20261129.svg)](https://make.fun/bounty/news-image-20261129)
+[![Rank](https://make.fun/badge/news-image-20261129/Thabiiey411beta/news-image-20261129/rank.svg)](https://make.fun/bounty/news-image-20261129)
+[![Reward](https://make.fun/badge/news-image-20261129/Thabiiey411beta/news-image-20261129/reward.svg)](https://make.fun/bounty/news-image-20261129)
 
-One image summing up the world's news of **Sunday 29 November 2026**, built
-for the make.fun bounty
-[news-image-20261129](https://make.fun/bounty/news-image-20261129), using the
-winner-style template (45 dated, sourced, verification-labelled stories).
+A one-page newspaper image for the make.fun news-image-20261129 bounty:
+45 verified stories from Sunday 29 November 2026, laid out as a broadsheet
+front page (1024x1024) with a masthead, region tabs, a UTC timeline, three
+feature stories, a medium grid, a 32-story also-list with a world map, a
+date-check strip and a day-in-numbers panel.
 
-## What the page shows
+## Lead stories
 
-- **Lead — Spain swings right:** the People's Party wins 134 seats and Vox
-  52, a combined 186 in the 350-seat house; Pedro Sanchez concedes after
-  eight years, and Alberto Nunez Feijoo is set to become prime minister.
-- **Kyiv — air war:** Russian strikes kill six across Ukraine while Moscow
-  says it shot down 1,017 Ukrainian drones, a second straight night above
-  1,000; Zelenskyy says Kyiv is ready for a front-line ceasefire.
-- **Gulf — missiles:** Saudi air defences down three Houthi ballistic
-  missiles aimed at Riyadh and the Eastern Province, then strike the
-  Houthi-held port of Ras Isa; Pakistan says it will send troops to back
-  Riyadh.
-- **Sport — Qatar GP:** debris hands Kimi Antonelli the win, his 10th of the
-  season, as George Russell loses 10 seconds in the pits; Brentford hammer
-  Manchester United 4-0 and Alaves stun Real Madrid 2-1 at home.
-- **Markets — Bitcoin $60,013 (+1.1%):** gold $3,654 (+1.8%), S&P 500 7,297
-  (+1.6%), Nasdaq 24,130 (+2.3%), Nikkei 58,711 (+2.1%) on Friday's closes.
+- **Spain votes:** PP 134 seats plus Vox 52 gives the right 186 seats;
+  Sanchez concedes.
+- **Ukraine under fire:** overnight air raids kill 6; Moscow says 1,017
+  drones were downed.
+- **Gulf missiles:** Saudi Arabia downs 3 Houthi missiles and hits Ras
+  Isa port.
 
-## How it was built
+Day in numbers (real closes): BTC $60,013 (+1.1%), Gold $3,654 (+1.8%),
+S&P 500 7,297 (+1.6%), Nasdaq 24,130 (+2.3%), Nikkei 58,711 (+2.1%).
 
-- `stories.json` — all 45 stories, researched from named outlets on the day,
-  each with a place, region, source and verification label (CONFIRMED /
-  OFFICIAL / REPORTED / CLAIM). The date-check strip names the stories left
-  out because they happened on an earlier day. Number changes are real
-  closes (Friday for equities and gold, Sunday for Bitcoin); no trend
-  series is shown because no verified 7-point series was available — a
-  fabricated sparkline is worse than none.
-- `entry.png` — the 1024×1024 front page, rendered from `stories.json`
-  with the template renderer (build-time tool, not shipped here).
-- `main.ts` — ships `entry.png` byte-for-byte, with PNG-magic, 1 MiB and
-  1024×1024 IHDR guards plus an IEND-trailer check and a read-back
-  comparison.
+Stories by region: EUROPE 11, ASIA 9, AMERICAS 8, MIDDLE EAST 7,
+AFRICA 6, OCEANIA 2, WORLD 2.
 
-## Verify
+## Files
 
-```sh
-MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
-```
+- `entry.png` — the rendered front page (1024x1024, 232,504 bytes).
+- `stories.json` — all 45 stories, minified to a single line.
+- `main.ts` — entrypoint: checks entry.png (PNG signature, 1 MiB cap,
+  1024x1024 IHDR, IEND trailer) and copies it to the output directory.
+  Run with `MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts`.
 
-## License
+## Sources
 
-MIT — see [LICENSE](LICENSE).
+BBC, AP, Reuters, Al Jazeera and others, named under each story on the
+page. Every story is from Sunday 29 November 2026 (UTC); earlier-day
+stories are named in the date-check strip instead.
+
+License: MIT.

@@ -1,64 +1,96 @@
-// The World — Sunday 29 November 2026.
-// Copies entry.png byte-for-byte into $MAKEFUN_OUTPUT_DIR.
-// Refuses to ship a file that is not a 1024x1024 PNG under 1 MiB.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+// news-image-20261129 — entrypoint.
+// Copies the rendered front page (entry.png, 1024x1024, under 1 MiB) into
+// the output directory after verifying it is a genuine PNG of the right
+// size. Run with:
+//   MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
+// The output is <output dir>/entry.png, byte for byte.
+
+import { copyFile, mkdir, readFile, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const src = join(here, "entry.png");
-const outDir = process.env.MAKEFUN_OUTPUT_DIR;
-if (!outDir) {
-  throw new Error("MAKEFUN_OUTPUT_DIR is not set");
+const PNG_MAGIC = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+const MAX_BYTES = 1024 * 1024;
+const EDGE = 1024;
+const IEND = Buffer.from("IEND", "ascii");
+
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const entryPath = join(scriptDir, "entry.png");
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? join(scriptDir, "output");
+const outputPath = join(outputDir, "entry.png");
+
+function fail(reason: string): never {
+  console.error(`entrypoint: ${reason}`);
+  process.exit(1);
 }
 
-const bytes = readFileSync(src);
-const fail = (msg) => {
-  throw new Error(`entry.png rejected: ${msg}`);
-};
-
-// A PNG always starts with these eight bytes.
-const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-if (bytes.length < 8 || !bytes.subarray(0, 8).equals(PNG_MAGIC)) {
-  fail("missing PNG signature");
+async function loadEntryBytes(): Promise<Buffer> {
+  let info;
+  try {
+    info = await stat(entryPath);
+  } catch {
+    fail(`entry.png not found at ${entryPath}`);
+  }
+  if (!info.isFile()) {
+    fail("entry.png is not a regular file");
+  }
+  return readFile(entryPath);
 }
 
-// The bounty caps entries at one mebibyte.
-const ONE_MIB = 1024 * 1024;
-if (bytes.length > ONE_MIB) {
-  fail(`is ${bytes.length} bytes, over the 1 MiB cap`);
+function checkPngMagic(bytes: Buffer): void {
+  if (bytes.length < PNG_MAGIC.length) {
+    fail("entry.png is too short to be a PNG");
+  }
+  if (!bytes.subarray(0, PNG_MAGIC.length).equals(PNG_MAGIC)) {
+    fail("entry.png does not start with the PNG signature");
+  }
 }
 
-// The first chunk must be IHDR (13 bytes): width and height follow as
-// big-endian uint32 at offsets 16 and 20.
-const ihdrLen = bytes.readUInt32BE(8);
-const ihdrTag = bytes.toString("ascii", 12, 16);
-if (ihdrTag !== "IHDR" || ihdrLen !== 13) {
-  fail("first chunk is not a valid IHDR");
-}
-const width = bytes.readUInt32BE(16);
-const height = bytes.readUInt32BE(20);
-if (width !== 1024 || height !== 1024) {
-  fail(`is ${width}x${height}, expected 1024x1024`);
+function checkByteSize(bytes: Buffer): void {
+  if (bytes.length > MAX_BYTES) {
+    fail(`entry.png is ${bytes.length} bytes, over the ${MAX_BYTES} byte cap`);
+  }
 }
 
-// The file must end with a proper IEND chunk: zero length, "IEND" tag.
-if (bytes.length < 12) {
-  fail("too short to hold an IEND chunk");
-}
-const tailLen = bytes.readUInt32BE(bytes.length - 12);
-const tailTag = bytes.toString("ascii", bytes.length - 8, bytes.length - 4);
-if (tailLen !== 0 || tailTag !== "IEND") {
-  fail("missing IEND trailer");
+function checkSquare(bytes: Buffer): void {
+  if (bytes.length < 24) {
+    fail("entry.png is too short to hold an IHDR chunk");
+  }
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  if (width !== EDGE || height !== EDGE) {
+    fail(`entry.png is ${width}x${height}, expected ${EDGE}x${EDGE}`);
+  }
 }
 
-mkdirSync(outDir, { recursive: true });
-const dest = join(outDir, "entry.png");
-writeFileSync(dest, bytes);
-
-// Read back what was written: the shipped copy must match byte for byte.
-const shipped = readFileSync(dest);
-if (!shipped.equals(bytes)) {
-  fail("written copy does not match entry.png");
+function checkTrailer(bytes: Buffer): void {
+  if (bytes.length < 12) {
+    fail("entry.png is too short to hold an IEND trailer");
+  }
+  const tail = bytes.subarray(bytes.length - 12);
+  if (!tail.subarray(4, 8).equals(IEND)) {
+    fail("entry.png has no IEND trailer at its end");
+  }
 }
-console.log(`wrote ${bytes.length} bytes to ${dest}`);
+
+async function run(): Promise<void> {
+  const bytes = await loadEntryBytes();
+  // Size first: it is the cheapest rejection, then the format checks.
+  checkByteSize(bytes);
+  checkPngMagic(bytes);
+  checkSquare(bytes);
+  checkTrailer(bytes);
+  await mkdir(outputDir, { recursive: true });
+  await copyFile(entryPath, outputPath);
+  const written = await readFile(outputPath);
+  if (Buffer.compare(written, bytes) !== 0) {
+    fail("output read-back differs from entry.png");
+  }
+  console.log(`entrypoint: ${outputPath} written (${bytes.length} bytes)`);
+}
+
+run().catch((error: unknown) => {
+  fail(error instanceof Error ? error.message : String(error));
+});
